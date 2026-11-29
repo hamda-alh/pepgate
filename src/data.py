@@ -3,6 +3,7 @@ from collections import Counter
 from itertools import combinations
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from rdkit import Chem, RDLogger
 
@@ -126,3 +127,11 @@ def save(peptides, pairs):
     out["tokens"] = out.tokens.apply(list)
     out.to_csv(PROCESSED / "peptides.csv", index=False)
     pairs.to_csv(PROCESSED / "pairs.csv", index=False)
+
+
+def oriented_delta(pairs, monomers):
+    # methylation has a natural direction (adding the methyl), so flip pairs stored the other way
+    nme = monomers.is_nme.to_dict()
+    adds = (~pairs.tok_a.map(nme).astype(bool)) & pairs.tok_b.map(nme).astype(bool)
+    methylating = pairs.edit.isin(["NMe", "D+NMe"])
+    return pairs.delta.values * np.where(methylating & ~adds, -1.0, 1.0)
