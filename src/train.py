@@ -38,6 +38,15 @@ def _encode_unique(encoder, graphs, ids):
     return h, [pos[s] for s in ids]
 
 
+def scale_descriptors(graphs, train_ids):
+    # descriptors are on wildly different scales, fit on training molecules only
+    x = torch.cat([graphs[i].descriptors for i in train_ids])
+    mean, std = x.mean(0, keepdim=True), x.std(0, keepdim=True).clamp(min=1e-6)
+    for g in graphs.values():
+        g.descriptors = (g.descriptors - mean) / std
+    return mean.tolist()[0], std.tolist()[0]
+
+
 class Norm:
     def __init__(self, values):
         self.mean = float(np.mean(values))
@@ -87,10 +96,11 @@ def _save(model, history, meta, tag):
     (RESULTS / f"{tag}_meta.json").write_text(json.dumps(meta, indent=2))
 
 
-def train_absolute(graphs, train_df, val_df, seed=0, tag="absolute", epochs=EPOCHS, patience=PATIENCE):
+def train_absolute(graphs, train_df, val_df, seed=0, tag="absolute", epochs=EPOCHS, patience=PATIENCE,
+                   features="none"):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    model = build_model("absolute", ATOM_DIM, BOND_DIM)
+    model = build_model("absolute", ATOM_DIM, BOND_DIM, features=features)
     norm = Norm(train_df.pampa.values)
 
     tr_ids, tr_y = train_df.structure_id.tolist(), torch.tensor(norm.encode(train_df.pampa.values), dtype=torch.float)
@@ -119,17 +129,18 @@ def train_absolute(graphs, train_df, val_df, seed=0, tag="absolute", epochs=EPOC
             float(np.abs(predict(va_ids) - va_y).mean()),
         )
 
-    config = {"model": "absolute", "seed": seed, "target_mean": norm.mean, "target_std": norm.std,
+    config = {"model": "absolute", "features": features, "seed": seed,
+              "target_mean": norm.mean, "target_std": norm.std,
               "n_train": len(tr_ids), "n_val": len(va_ids)}
     return _run(model, step, evaluate, epochs, patience, tag, config)
 
 
 def train_delta(graphs, train_pairs, val_pairs, name="delta_concat", seed=0, tag=None,
-                epochs=EPOCHS, patience=PATIENCE, pairs_per_epoch=PAIRS_PER_EPOCH):
+                epochs=EPOCHS, patience=PATIENCE, pairs_per_epoch=PAIRS_PER_EPOCH, features="none"):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     tag = tag or f"{name}_seed{seed}"
-    model = build_model(name, ATOM_DIM, BOND_DIM)
+    model = build_model(name, ATOM_DIM, BOND_DIM, features=features)
 
     # both orientations, so the model never assumes a fixed parent/child order
     tr = pd.concat(
@@ -178,7 +189,8 @@ def train_delta(graphs, train_pairs, val_pairs, name="delta_concat", seed=0, tag
             float(np.abs(predict(va) - va.d.values).mean()),
         )
 
-    config = {"model": name, "seed": seed, "target_mean": norm.mean, "target_std": norm.std,
+    config = {"model": name, "features": features, "seed": seed,
+              "target_mean": norm.mean, "target_std": norm.std,
               "n_train_pairs": len(tr), "n_val_pairs": len(va), "pairs_per_epoch": pairs_per_epoch}
     return _run(model, step, evaluate, epochs, patience, tag, config)
 
@@ -186,7 +198,7 @@ def train_delta(graphs, train_pairs, val_pairs, name="delta_concat", seed=0, tag
 def load_model(tag, device="cpu"):
     blob = torch.load(MODELS / f"{tag}.pt", map_location=device, weights_only=False)
     meta = blob["meta"]
-    model = build_model(meta["model"], ATOM_DIM, BOND_DIM)
+    model = build_model(meta["model"], ATOM_DIM, BOND_DIM, features=meta.get("features", "none"))
     model.load_state_dict(blob["state_dict"])
     model.eval()
     return model, meta
