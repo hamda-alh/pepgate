@@ -1,0 +1,12 @@
+{
+  "model": "absolute",
+  "seed": 0,
+  "target_mean": -5.752643643941651,
+  "target_std": 0.6352569375707008,
+  "n_train": 3359,
+  "n_val": 420,
+  "best_epoch": 53,
+  "best_val_mae": 0.7226153530166263,
+  "epochs_run": 79,
+  "seconds": 788.5
+}
