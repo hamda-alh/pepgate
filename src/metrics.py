@@ -4,6 +4,9 @@ from scipy.stats import pearsonr, spearmanr
 
 POOL_KEYS = ["split", "source", "parent_id"]
 
+def _varies(values, tol=1e-12):
+    # guard the correlations: two points, or an effectively constant vector, give a meaningless number
+    return len(values) >= 3 and float(np.ptp(values)) > tol
 
 def regression_metrics(y_true, y_pred, tol=0.0):
     y_true, y_pred = np.asarray(y_true, float), np.asarray(y_pred, float)
@@ -20,8 +23,8 @@ def regression_metrics(y_true, y_pred, tol=0.0):
         "mae": float(np.abs(err).mean()),
         "rmse": float(np.sqrt((err ** 2).mean())),
         "r2": 1 - ss_res / ss_tot if ss_tot else np.nan,
-        "pearson": float(pearsonr(y_true, y_pred)[0]) if y_true.std() and y_pred.std() else np.nan,
-        "spearman": float(spearmanr(y_true, y_pred)[0]) if y_true.std() and y_pred.std() else np.nan,
+        "pearson": float(pearsonr(y_true, y_pred)[0]) if _varies(y_true) and _varies(y_pred) else np.nan,
+        "spearman": float(spearmanr(y_true, y_pred)[0]) if _varies(y_true) and _varies(y_pred) else np.nan,
         "sign_accuracy": sign,
         "n_signed": int(keep.sum()),
         "bias": float(err.mean()),
