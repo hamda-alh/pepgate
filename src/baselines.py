@@ -41,6 +41,11 @@ def predict_zero(df):
     return np.zeros(len(df))
 
 
+def _snap(means, tol=1e-9):
+    # a class with no net direction averages to exactly zero, do not let float noise give it a sign
+    return {k: (0.0 if abs(v) < tol else v) for k, v in means.items()}
+
+
 class MatchedPair:
     # classical matched-molecular-pair lookup: what did this exact swap do on average before?
     def __init__(self, min_count=2):
@@ -55,8 +60,8 @@ class MatchedPair:
             for e, f, t in zip(d.edit, d["from"], d.to)
         ]
         swap = d.groupby(["from", "to"]).d.agg(["mean", "size"])
-        self.swap = swap[swap["size"] >= self.min_count]["mean"].to_dict()
-        self.klass = d.groupby("klass").d.mean().to_dict()
+        self.swap = _snap(swap[swap["size"] >= self.min_count]["mean"].to_dict())
+        self.klass = _snap(d.groupby("klass").d.mean().to_dict())
         self.monomers = monomers
         return self
 
