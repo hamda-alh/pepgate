@@ -130,7 +130,6 @@ def train_delta(graphs, train_pairs, val_pairs, name="delta_concat", seed=0, tag
     rng = np.random.default_rng(seed)
     tag = tag or f"{name}_seed{seed}"
     model = build_model(name, ATOM_DIM, BOND_DIM)
-    norm = Norm(train_pairs.delta.values)
 
     # both orientations, so the model never assumes a fixed parent/child order
     tr = pd.concat(
@@ -140,6 +139,9 @@ def train_delta(graphs, train_pairs, val_pairs, name="delta_concat", seed=0, tag
         ],
         ignore_index=True,
     )[["p", "c", "d"]]
+    # normalise on the augmented set: its mean is exactly 0, which keeps the
+    # antisymmetric head antisymmetric after denormalisation
+    norm = Norm(tr.d.values)
     va = val_pairs.rename(columns={"parent_id": "p", "candidate_id": "c"}).assign(d=val_pairs.gain)[["p", "c", "d"]]
 
     def step(opt):
@@ -179,3 +181,33 @@ def train_delta(graphs, train_pairs, val_pairs, name="delta_concat", seed=0, tag
     config = {"model": name, "seed": seed, "target_mean": norm.mean, "target_std": norm.std,
               "n_train_pairs": len(tr), "n_val_pairs": len(va), "pairs_per_epoch": pairs_per_epoch}
     return _run(model, step, evaluate, epochs, patience, tag, config)
+
+
+def load_model(tag, device="cpu"):
+    blob = torch.load(MODELS / f"{tag}.pt", map_location=device, weights_only=False)
+    meta = blob["meta"]
+    model = build_model(meta["model"], ATOM_DIM, BOND_DIM)
+    model.load_state_dict(blob["state_dict"])
+    model.eval()
+    return model, meta
+
+
+def predict_molecules(model, meta, graphs, ids, batch=128):
+    # absolute pampa for one molecule at a time
+    out = []
+    with torch.no_grad():
+        for sel in _batches(len(ids), batch):
+            out.append(model(Batch.from_data_list([graphs[ids[i]] for i in sel])))
+    return torch.cat(out).numpy() * meta["target_std"] + meta["target_mean"]
+
+
+def predict_pairs(model, meta, graphs, parent_ids, child_ids, batch=256):
+    # delta for parent -> child, same unique-molecule trick as training
+    out = []
+    with torch.no_grad():
+        for sel in _batches(len(parent_ids), batch):
+            ids = [parent_ids[i] for i in sel] + [child_ids[i] for i in sel]
+            h, order = _encode_unique(model.encoder, graphs, ids)
+            k = len(sel)
+            out.append(model.score(h[order[:k]], h[order[k:]]))
+    return torch.cat(out).numpy() * meta["target_std"] + meta["target_mean"]
