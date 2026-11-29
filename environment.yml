@@ -1,0 +1,16 @@
+name: pepgate
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - numpy==2.4.6
+      - pandas==3.1.1
+      - scipy==1.17.1
+      - scikit-learn==1.9.1
+      - matplotlib==3.11.2
+      - rdkit==2026.9.2
+      - torch==2.15.0
+      - torch_geometric==2.8.1
+      - jupyter
