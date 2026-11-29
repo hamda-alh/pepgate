@@ -1,0 +1,3 @@
+split,mode,clusters,train_mols,val_mols,test_mols,train_pairs,pools_val,pools_test
+identity,train_parent,4199,3359,420,420,15362,1100,1081
+scaffold,within,104,3359,420,420,19198,300,268
