@@ -9,13 +9,22 @@ from src.train import MODELS, load_model, predict_pairs
 
 DEFAULT_MODEL = "delta_antisym_identity_seed0"
 
-# readable names for the edit kinds edits.py produces
+# labels for the single-residue backbone edits used in literature
 LABELS = {
-    "methylate": "N-methylate",
-    "demethylate": "Remove N-methyl",
-    "invert": "Invert stereocentre",
-    "methylate+invert": "N-methylate + invert",
-    "demethylate+invert": "Remove N-methyl + invert",
+    "methylate": "N-Me",
+    "demethylate": "N-Me removal",
+    "invert": "L↔D",
+    "methylate+invert": "N-Me + L↔D",
+    "demethylate+invert": "N-Me removal + L↔D",
+}
+
+# spelled out for the recommendation line, where there is room
+FULL_LABELS = {
+    "methylate": "N-methylation",
+    "demethylate": "N-demethylation",
+    "invert": "Cα stereoinversion",
+    "methylate+invert": "N-methylation + stereoinversion",
+    "demethylate+invert": "N-demethylation + stereoinversion",
 }
 
 HEADERS = {
@@ -51,6 +60,7 @@ def rank(smiles, tag, pampa=None):
         predicted_delta=delta,
         residue=lambda d: d.position + 1,  # chemists count residues from 1
         modification=lambda d: d.kind.map(LABELS),
+        modification_full=lambda d: d.kind.map(FULL_LABELS),
     )
     if pampa is not None:
         out["predicted_pampa"] = pampa + out.predicted_delta
@@ -76,7 +86,8 @@ def show(table, smiles, pampa, tag, top):
     best = table.iloc[0]
     print("\nRecommendation")
     if best.predicted_delta > 0:
-        print(f"  {best.modification} at residue {int(best.residue)} ({best.predicted_delta:+.3f} log units)")
+        print(f"  {best.modification_full} at residue {int(best.residue)} "
+              f"({best.predicted_delta:+.3f} log units)")
         print(f"  {best.smiles}\n")
     else:
         # optional-edit policy: nothing predicted to help means do nothing
