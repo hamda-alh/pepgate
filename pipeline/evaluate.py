@@ -66,9 +66,11 @@ def run(experiment, part, graphs, peptides, pairs, seeds):
     preds = {(k, -1): v for k, v in baseline_predictions(experiment, part, sub.index).items()}
     preds.update(mpnn_predictions(experiment, part, sub, graphs, all_ids, seeds))
 
-    rows, strat, boots = [], [], []
+    rows, strat, boots, saved = [], [], [], []
     for (model, seed), pred in preds.items():
         rows.append({"experiment": experiment, "split": part, "model": model, "seed": seed, **score(sub, pred)})
+        saved.append(sub[["pair_id", "source", "parent_id", "candidate_id", "gain", "edit", "length"]]
+                     .assign(model=model, seed=seed, pred_delta=pred))
         for by in STRATA:
             s = metrics.stratify(sub.assign(pred_delta=pred), "gain", "pred_delta", by)
             strat.append(s.assign(experiment=experiment, split=part, model=model, seed=seed, stratum=by)
@@ -80,6 +82,8 @@ def run(experiment, part, graphs, peptides, pairs, seeds):
             boots.append({"experiment": experiment, "split": part, "model": model,
                           "optional_gain": est, "lo": lo, "hi": hi})
 
+    # keep every prediction so figures do not have to re-run inference
+    pd.concat(saved, ignore_index=True).to_csv(RUNS / f"predictions_{experiment}_{part}.csv", index=False)
     return pd.DataFrame(rows), pd.concat(strat, ignore_index=True), pd.DataFrame(boots)
 
 
