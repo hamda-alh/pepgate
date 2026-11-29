@@ -6,8 +6,8 @@
   "n_train_pairs": 30724,
   "n_val_pairs": 2794,
   "pairs_per_epoch": 6000,
-  "best_epoch": 1,
-  "best_val_mae": 0.49650001955164347,
-  "epochs_run": 2,
-  "seconds": 18.4
+  "best_epoch": 134,
+  "best_val_mae": 0.3012599396591266,
+  "epochs_run": 160,
+  "seconds": 4537.2
 }

@@ -1,0 +1,13 @@
+{
+  "model": "delta_concat",
+  "seed": 2,
+  "target_mean": 3.700261610519985e-18,
+  "target_std": 0.7176995954315744,
+  "n_train_pairs": 30724,
+  "n_val_pairs": 2794,
+  "pairs_per_epoch": 6000,
+  "best_epoch": 77,
+  "best_val_mae": 0.31224602185877565,
+  "epochs_run": 103,
+  "seconds": 2953.4
+}

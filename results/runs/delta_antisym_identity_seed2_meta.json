@@ -1,0 +1,13 @@
+{
+  "model": "delta_antisym",
+  "seed": 2,
+  "target_mean": 3.700261610519985e-18,
+  "target_std": 0.7176995954315744,
+  "n_train_pairs": 30724,
+  "n_val_pairs": 2794,
+  "pairs_per_epoch": 6000,
+  "best_epoch": 114,
+  "best_val_mae": 0.3132469784036024,
+  "epochs_run": 140,
+  "seconds": 3959.1
+}
