@@ -1,5 +1,6 @@
 import torch
 from rdkit import Chem, RDLogger
+from rdkit.Chem import Descriptors, rdFingerprintGenerator
 from torch_geometric.data import Data
 
 RDLogger.DisableLog("rdApp.*")
@@ -65,7 +66,7 @@ ATOM_DIM = len(atom_features(Chem.MolFromSmiles("C").GetAtomWithIdx(0)))
 BOND_DIM = len(bond_features(Chem.MolFromSmiles("CC").GetBondWithIdx(0)))
 
 
-def to_graph(smiles):
+def to_graph(smiles, features=False):
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         return None
@@ -87,13 +88,31 @@ def to_graph(smiles):
     if edge_index.numel() == 0:
         edge_index = torch.zeros((2, 0), dtype=torch.long)
         edge_attr = torch.zeros((0, BOND_DIM), dtype=torch.float)
-    return Data(x=x, edge_index=edge_index, edge_attr=edge_attr)
+
+    data = Data(x=x, edge_index=edge_index, edge_attr=edge_attr)
+    if features:
+        data.descriptors, data.fingerprint = molecule_features(mol)
+    return data
 
 
-def build_graphs(peptides):
+def build_graphs(peptides, features=False):
     # one graph per molecular identity, reused by every pair that touches it
     graphs = {}
     for sid, smiles in zip(peptides.structure_id, peptides.canonical_smiles):
         if sid not in graphs:
-            graphs[sid] = to_graph(smiles)
+            graphs[sid] = to_graph(smiles, features)
     return graphs
+
+
+DESCRIPTORS = ["MolWt", "TPSA", "MolLogP", "NumHDonors", "NumHAcceptors",
+               "NumRotatableBonds", "FractionCSP3"]
+DESC_DIM, FP_DIM = len(DESCRIPTORS), 2048
+_FP = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=FP_DIM, includeChirality=True)
+
+
+def molecule_features(mol):
+    # whole-molecule descriptors and a chirality-aware morgan fingerprint
+    desc = [getattr(Descriptors, name)(mol) for name in DESCRIPTORS]
+    bits = list(_FP.GetFingerprint(mol))
+    return (torch.tensor([desc], dtype=torch.float),
+            torch.tensor([bits], dtype=torch.float))
