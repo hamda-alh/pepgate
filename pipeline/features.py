@@ -37,7 +37,7 @@ def run(experiment, model, seeds, graphs, pairs):
             reg = metrics.regression_metrics(sub.gain.values, pred)
             opt = metrics.optimization_metrics(metrics.evaluate_pools(sub.assign(pred_delta=pred)))
             rows.append({"experiment": experiment, "features": features, "seed": seed, **reg, **opt})
-            saved.append(sub[["pair_id", "parent_id", "candidate_id", "gain"]]
+            saved.append(sub[["pair_id", "source", "parent_id", "candidate_id", "gain"]]
                          .assign(features=features, seed=seed, pred_delta=pred))
     return pd.DataFrame(rows), pd.concat(saved, ignore_index=True)
 

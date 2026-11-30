@@ -7,7 +7,7 @@ from src.graph import to_graph
 from src.monomers import PROCESSED
 from src.train import MODELS, load_model, predict_pairs
 
-DEFAULT_MODEL = "delta_antisym_identity_seed0"
+DEFAULT_MODEL = "delta_antisym_scaffold_seed1"
 
 # labels for the single-residue backbone edits used in literature
 LABELS = {

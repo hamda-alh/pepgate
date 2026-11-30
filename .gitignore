@@ -7,3 +7,5 @@ checkpoints/
 *.pt
 *.pth
 grid.log
+notes/
+*.bak/

@@ -76,6 +76,11 @@ def ranking(sub, smi, model, meta, cache, graphs):
         if not found:
             continue
         best_measured = max(measured, key=measured.get)
+        # fair test: among the measured analogs the tool actually proposed, does the
+        # model pick the best one? asking it to rank measured above unmeasured is not
+        # a test it can pass, nothing says a measured analog is the better edit
+        picked = min(found, key=found.get)
+        best_found = max(found, key=measured.get)
         rows.append({
             "source": source, "parent_id": parent,
             "n_enumerated": len(ranked), "n_measured": len(measured), "n_found": len(found),
@@ -85,6 +90,10 @@ def ranking(sub, smi, model, meta, cache, graphs):
             "top5_has_best": found.get(best_measured, 10 ** 6) <= 5,
             "top1_measured": ranked[0] in measured,
             "top1_gain": measured.get(ranked[0], np.nan),
+            "picked_gain": measured[picked],
+            "best_found_gain": measured[best_found],
+            "picked_is_best": picked == best_found,
+            "regret": measured[best_found] - measured[picked],
         })
     return pd.DataFrame(rows)
 
@@ -133,6 +142,12 @@ def main():
     print(f"  best measured analog rank   median {rank.best_measured_rank.median():.0f}")
     print(f"  best is top-1 / top-5       {100 * rank.top1_is_best.mean():.0f}% / {100 * rank.top5_has_best.mean():.0f}%")
     print(f"  top-ranked edit was measured {100 * rank.top1_measured.mean():.0f}% of the time")
+
+    fair = rank[rank.n_found >= 2]
+    print(f"\nranking only the measured analogs it proposed  ({len(fair)} parents with 2 or more)")
+    print(f"  picks the best of them      {100 * fair.picked_is_best.mean():.0f}%  (random {100 / fair.n_found.mean():.0f}%)")
+    print(f"  mean regret                 {fair.regret.mean():+.3f} log units")
+    print(f"  mean gain if you take top-1 {fair.picked_gain.mean():+.3f}  vs best available {fair.best_found_gain.mean():+.3f}")
     print(f"\nwrote {TABLES}")
 
 
