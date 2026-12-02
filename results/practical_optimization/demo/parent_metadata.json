@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "run_name": "demo",
+  "input_format": "helm",
+  "parent_smiles": "CC(C)C[C@@H]1NC(=O)[C@H](C)NC(=O)[C@H](C(C)C)NC(=O)[C@@H]2CCCN2C(=O)CNC(=O)[C@H](Cc2ccccc2)NC1=O",
+  "parent_pampa": null,
+  "parent_tokens": [
+    "A",
+    "L",
+    "F",
+    "G",
+    "P",
+    "V"
+  ],
+  "structure_id": null,
+  "source": null,
+  "residue_numbering": "HELM monomer order (1-based)",
+  "n_residues": 6,
+  "n_candidates": 14,
+  "allowed_operations": [
+    "invert",
+    "methylate",
+    "demethylate",
+    "methylate+invert",
+    "demethylate+invert"
+  ],
+  "locked_positions": [],
+  "editable_positions": null,
+  "candidate_csv_sha256": "4a705e6b5ae00550736f84ec5c242f1e46bbe9b38c2f6ff55953aa1375fd3791"
+}
